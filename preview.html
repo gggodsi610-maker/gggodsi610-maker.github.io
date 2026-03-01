@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Game Hub Pro</title>
+
+<style>
+:root {
+    --bg: #0f2027;
+    --panel: rgba(0,0,0,0.85);
+    --accent: #00ffd5;
+    --text: white;
+}
+
+body.light {
+    --bg: #f2f2f2;
+    --panel: white;
+    --accent: #0077ff;
+    --text: black;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; font-family:Segoe UI; }
+
+body {
+    display:flex;
+    height:100vh;
+    background:var(--bg);
+    color:var(--text);
+}
+
+/* LOGIN SCREEN */
+#loginScreen {
+    position:fixed;
+    inset:0;
+    background:#000c;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:999;
+}
+
+.login-box {
+    background:var(--panel);
+    padding:30px;
+    border-radius:10px;
+    width:300px;
+    text-align:center;
+}
+
+.login-box input {
+    width:100%;
+    padding:8px;
+    margin:10px 0;
+}
+
+.login-box button {
+    padding:8px 12px;
+    background:var(--accent);
+    border:none;
+    cursor:pointer;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width:240px;
+    background:var(--panel);
+    padding:20px;
+    overflow-y:auto;
+}
+
+.logo {
+    font-size:20px;
+    font-weight:bold;
+    margin-bottom:20px;
+    text-align:center;
+}
+
+.game-btn {
+    width:100%;
+    padding:10px;
+    margin-bottom:10px;
+    background:#222;
+    color:white;
+    border:1px solid var(--accent);
+    cursor:pointer;
+}
+
+.main {
+    flex:1;
+    display:flex;
+    flex-direction:column;
+}
+
+.topbar {
+    background:var(--panel);
+    padding:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+iframe {
+    flex:1;
+    border:none;
+    background:black;
+}
+
+/* Mobile Nav */
+.mobile-nav {
+    display:none;
+    position:fixed;
+    bottom:0;
+    width:100%;
+    background:var(--panel);
+    justify-content:space-around;
+    padding:10px;
+}
+
+.mobile-nav button {
+    background:var(--accent);
+    border:none;
+    padding:8px;
+}
+
+/* Leaderboard */
+#leaderboard {
+    position:fixed;
+    right:10px;
+    top:60px;
+    background:var(--panel);
+    padding:10px;
+    width:200px;
+}
+
+@media(max-width:768px){
+    .sidebar { display:none; }
+    .mobile-nav { display:flex; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+    <div class="login-box">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login / Register</button>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo">🎮 Game Hub Pro</div>
+    <button class="game-btn" onclick="loadGame('Online Game','https://example.com')">🌍 Online</button>
+    <button class="game-btn" onclick="loadGame('Local Game','games/game1/index.html')">💾 Local</button>
+    <button class="game-btn" onclick="saveProgress()">💾 Save Progress</button>
+    <button class="game-btn" onclick="toggleTheme()">🌗 Toggle Theme</button>
+    <button class="game-btn" onclick="addScore()">🏆 Add Score</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <div id="gameTitle">Welcome</div>
+        <div>
+            <button onclick="reloadGame()">🔄</button>
+            <button onclick="fullscreenGame()">⛶</button>
+        </div>
+    </div>
+    <iframe id="gameFrame"></iframe>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+    <button onclick="loadGame('Online','https://example.com')">Online</button>
+    <button onclick="loadGame('Local','games/game1/index.html')">Local</button>
+    <button onclick="toggleTheme()">Theme</button>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard">
+    <h4>🏆 Leaderboard</h4>
+    <ul id="scores"></ul>
+</div>
+
+<script>
+let currentGame = "";
+let currentUser = "";
+
+/* LOGIN SYSTEM */
+function login(){
+    const user = document.getElementById("username").value;
+    const pass = document.getElementById("password").value;
+
+    if(!user || !pass) return alert("Enter username & password");
+
+    localStorage.setItem("user_"+user, pass);
+    currentUser = user;
+    document.getElementById("loginScreen").style.display="none";
+}
+
+/* LOAD GAME */
+function loadGame(name,url){
+    currentGame = url;
+    document.getElementById("gameFrame").src=url;
+    document.getElementById("gameTitle").innerText=name;
+}
+
+/* RELOAD */
+function reloadGame(){
+    document.getElementById("gameFrame").src=currentGame;
+}
+
+/* FULLSCREEN */
+function fullscreenGame(){
+    let iframe=document.getElementById("gameFrame");
+    if(iframe.requestFullscreen) iframe.requestFullscreen();
+}
+
+/* THEME */
+function toggleTheme(){
+    document.body.classList.toggle("light");
+}
+
+/* SAVE PROGRESS */
+function saveProgress(){
+    localStorage.setItem("progress_"+currentUser,currentGame);
+    alert("Progress saved!");
+}
+
+/* LEADERBOARD */
+function addScore(){
+    let score = Math.floor(Math.random()*1000);
+    let scores = JSON.parse(localStorage.getItem("scores")||"[]");
+    scores.push({user:currentUser,score:score});
+    scores.sort((a,b)=>b.score-a.score);
+    localStorage.setItem("scores",JSON.stringify(scores));
+    showScores();
+}
+
+function showScores(){
+    let scores = JSON.parse(localStorage.getItem("scores")||"[]");
+    let list = document.getElementById("scores");
+    list.innerHTML="";
+    scores.slice(0,5).forEach(s=>{
+        list.innerHTML+=`<li>${s.user}: ${s.score}</li>`;
+    });
+}
+
+window.onload=function(){
+    showScores();
+};
+</script>
+
+</body>
+</html>
